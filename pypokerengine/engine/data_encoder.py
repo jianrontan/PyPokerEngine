@@ -83,7 +83,13 @@ class DataEncoder:
     past_street_histories = [histories for histories in all_street_histories if any([e is not None for e in histories])]
     current_street_histories = [player.action_histories for player in table.seats.players]
     street_histories = past_street_histories + [current_street_histories]
-    street_histories = [self.__order_histories(table.sb_pos(), histories) for histories in street_histories]
+    # order each street from the player who acts first on it. postflop that is
+    # the seat left of the button: the small blind in 3+ player games, the big
+    # blind heads-up. preflop keeps the small-blind anchor (= the heads-up
+    # button, which acts first preflop).
+    postflop_start = table.bb_pos() if len(table.seats.players) == 2 else table.sb_pos()
+    street_histories = [self.__order_histories(table.sb_pos() if idx == 0 else postflop_start, histories)
+        for idx, histories in enumerate(street_histories)]
     street_name = ["preflop", "flop", "turn", "river"]
     action_histories = { name:histories for name, histories in zip(street_name, street_histories) }
     return { "action_histories": action_histories }
